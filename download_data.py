@@ -14,12 +14,11 @@ import io
 import math
 
 import matplotlib
-matplotlib.use("Agg")  # Non-interactive backend so plotting works headless.
+matplotlib.use("Agg")  
 import matplotlib.pyplot as plt
 import numpy as np
 
 
-# 15 visually distinct Quick, Draw! classes (alphabetical order = fixed label IDs).
 CLASSES = [
     "airplane",
     "apple",
@@ -47,7 +46,6 @@ PREVIEW_PATH = DATA_DIR / "sample_grid.png"
 MAX_SAMPLES_PER_CLASS = 10_000
 TRAIN_RATIO = 0.80
 VAL_RATIO = 0.10
-# Remaining 0.10 goes to test.
 SEED = 42
 PIXELS_PER_IMAGE = 28 * 28
 
@@ -81,7 +79,6 @@ def fetch_class_array(class_name: str, max_samples: int = MAX_SAMPLES_PER_CLASS)
 
     url = BASE_URL.format(quote(class_name))
 
-    # Step 1: fetch the first 4 KB to read the .npy header (shape, dtype, offset).
     try:
         head_req = Request(url, headers={"Range": "bytes=0-4095"})
         with urlopen(head_req, timeout=30) as resp:
@@ -95,7 +92,6 @@ def fetch_class_array(class_name: str, max_samples: int = MAX_SAMPLES_PER_CLASS)
         bytes_needed = count * PIXELS_PER_IMAGE
         end_byte = data_offset + bytes_needed - 1
 
-        # Step 2: request only the image bytes we actually need.
         body_req = Request(url, headers={"Range": f"bytes={data_offset}-{end_byte}"})
         with urlopen(body_req, timeout=60) as resp:
             status = getattr(resp, "status", 200)
@@ -161,7 +157,6 @@ def main() -> None:
         print(f"[{label + 1:2d}/{len(CLASSES)}] {class_name}...")
         imgs = fetch_class_array(class_name, MAX_SAMPLES_PER_CLASS)
 
-        # Shuffle within each class using a fixed seed so splits are reproducible.
         perm = rng.permutation(len(imgs))
         imgs = imgs[perm]
 
@@ -180,7 +175,6 @@ def main() -> None:
 
         print(f"    total={n_total:,} | train={n_train:,} val={n_val:,} test={n_total - n_train - n_val:,}")
 
-    # Concatenate and shuffle each split across classes.
     def concat_and_shuffle(x_parts: list[np.ndarray], y_parts: list[np.ndarray]) -> tuple[np.ndarray, np.ndarray]:
         x = np.concatenate(x_parts, axis=0)
         y = np.concatenate(y_parts, axis=0)
