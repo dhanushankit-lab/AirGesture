@@ -1,0 +1,27 @@
+# Dataset and downloaded binary files
+data/
+*.npy
+*.npz
+
+# Model checkpoints and downloaded MediaPipe task model
+checkpoints/
+*.pt
+*.pth
+*.task
+
+# Generated evaluation images (keep confusion_matrix.png tracked if desired; uncomment to ignore)
+# confusion_matrix.png
+
+# Python cache and virtual environments
+__pycache__/
+*.py[cod]
+*.pyo
+.venv/
+venv/
+env/
+
+# IDE and OS files
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
