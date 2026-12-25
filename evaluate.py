@@ -53,7 +53,6 @@ def save_confusion_matrix(
         fontsize=12,
     )
 
-    # Write integer counts inside each cell for readability.
     for i in range(len(classes)):
         for j in range(len(classes)):
             val = cm[i, j]
@@ -81,7 +80,7 @@ def main() -> None:
     X_test = data["X_test"].astype(np.float32) / 255.0
     y_test = data["y_test"].astype(np.int64)
 
-    test_tensor = torch.from_numpy(X_test).unsqueeze(1)  # (N, 1, 28, 28)
+    test_tensor = torch.from_numpy(X_test).unsqueeze(1) 
     label_tensor = torch.from_numpy(y_test)
     loader = DataLoader(TensorDataset(test_tensor, label_tensor), batch_size=BATCH_SIZE, shuffle=False)
 
@@ -112,7 +111,6 @@ def main() -> None:
         acc_cls = (correct_cls / total_cls) * 100 if total_cls > 0 else 0.0
         print(f"  {name:<12s}: {acc_cls:5.2f}% ({correct_cls}/{total_cls})")
 
-    # Find the top 5 most common mistakes (off-diagonal cells).
     mistakes = []
     for i in range(len(classes)):
         for j in range(len(classes)):
