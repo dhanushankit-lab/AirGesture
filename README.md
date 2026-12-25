@@ -1,16 +1,11 @@
 # Air Doodle Guesser
 
-**Author:** [NAME]  
-**Registration Number:** [NUMBER]
+**Author:** Dhanushankit  
+**Registration Number:** 26BCE0296
 
 ## Description
 
 Air Doodle Guesser lets users draw simple sketches in mid-air using an index finger in front of a webcam. MediaPipe HandLandmarker tracks the fingertip while OpenCV smooths and preprocesses the strokes to match Google's Quick, Draw! format. A compact PyTorch CNN trained from scratch classifies 15 doodle categories and displays the top three predictions with confidence percentages.
-
-## Demo
-
-![Air Doodle Guesser Demo](demo.gif)  
-*(Placeholder: replace `demo.gif` with a recorded GIF of the live webcam app.)*
 
 ## Tools Used
 
