@@ -33,20 +33,18 @@ HAND_MODEL_URL = (
     "hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task"
 )
 
-# Drawing and preprocessing settings
-DRAW_THICKNESS = 12       # Stroke width (px) on the webcam-sized canvas
-SMOOTH_ALPHA = 0.45       # EMA weight for new fingertip point (lower = smoother)
-TARGET_BOX_SIZE = 24      # Fits drawing in ~24x24 inside 28x28 (matches Quick, Draw!)
+DRAW_THICKNESS = 12       
+SMOOTH_ALPHA = 0.45       
+TARGET_BOX_SIZE = 24    
 IMG_SIZE = 28
 
-# MediaPipe 21-landmark skeleton connections for visualizing the detected hand
 HAND_CONNECTIONS = [
-    (0, 1), (1, 2), (2, 3), (3, 4),        # Thumb
-    (0, 5), (5, 6), (6, 7), (7, 8),        # Index
-    (5, 9), (9, 10), (10, 11), (11, 12),   # Middle
-    (9, 13), (13, 14), (14, 15), (15, 16), # Ring
-    (13, 17), (17, 18), (18, 19), (19, 20),# Pinky
-    (0, 17),                               # Palm base
+    (0, 1), (1, 2), (2, 3), (3, 4),        
+    (0, 5), (5, 6), (6, 7), (7, 8),       
+    (5, 9), (9, 10), (10, 11), (11, 12),  
+    (9, 13), (13, 14), (14, 15), (15, 16),
+    (13, 17), (17, 18), (18, 19), (19, 20),
+    (0, 17),                              
 ]
 
 
@@ -114,7 +112,6 @@ def preprocess_canvas(canvas: np.ndarray) -> np.ndarray | None:
     x_min, x_max = xs.min(), xs.max()
     crop = canvas[y_min : y_max + 1, x_min : x_max + 1]
 
-    # Pad to a square canvas while preserving aspect ratio.
     h, w = crop.shape
     side = max(h, w)
     square = np.zeros((side, side), dtype=np.uint8)
@@ -122,7 +119,6 @@ def preprocess_canvas(canvas: np.ndarray) -> np.ndarray | None:
     x_off = (side - w) // 2
     square[y_off : y_off + h, x_off : x_off + w] = crop
 
-    # Target stroke width in the cropped square so downsampling yields ~1.5 px.
     desired_stroke = max(1, int(round(side * 1.5 / TARGET_BOX_SIZE)))
     if desired_stroke > DRAW_THICKNESS:
         extra = desired_stroke - DRAW_THICKNESS
@@ -130,21 +126,17 @@ def preprocess_canvas(canvas: np.ndarray) -> np.ndarray | None:
         kernel = cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (kernel_size, kernel_size))
         square = cv2.dilate(square, kernel, iterations=1)
 
-    # Extra safety padding so thick strokes never touch the border before resizing.
     pad = max(1, int(round(side * 0.08)))
     square = cv2.copyMakeBorder(square, pad, pad, pad, pad, cv2.BORDER_CONSTANT, value=0)
 
-    # Shrink to TARGET_BOX_SIZE (24x24) with area averaging for clean anti-aliasing.
     resized = cv2.resize(
         square, (TARGET_BOX_SIZE, TARGET_BOX_SIZE), interpolation=cv2.INTER_AREA
     )
 
-    # Center the resized drawing inside a 28x28 black canvas (2 px padding each side).
     output = np.zeros((IMG_SIZE, IMG_SIZE), dtype=np.uint8)
     margin = (IMG_SIZE - TARGET_BOX_SIZE) // 2
     output[margin : margin + TARGET_BOX_SIZE, margin : margin + TARGET_BOX_SIZE] = resized
 
-    # Stretch intensity so strokes match Quick, Draw!'s bright white lines (peak 255).
     max_val = output.max()
     if max_val > 0:
         output = np.clip((output.astype(np.float32) / max_val) * 255.0, 0, 255).astype(np.uint8)
@@ -157,7 +149,7 @@ def predict_top3(
 ) -> list[tuple[str, float]]:
     """Run the CNN on a preprocessed 28x28 image and return top 3 (label, %) pairs."""
     tensor = torch.from_numpy(processed_img.astype(np.float32) / 255.0)
-    tensor = tensor.unsqueeze(0).unsqueeze(0).to(device)  # Shape: (1, 1, 28, 28)
+    tensor = tensor.unsqueeze(0).unsqueeze(0).to(device)  
 
     with torch.no_grad():
         logits = model(tensor)
@@ -178,7 +170,6 @@ def draw_hand_skeleton(frame: np.ndarray, landmarks, mode: str) -> None:
     for idx, pt in enumerate(points):
         cv2.circle(frame, pt, 3, (220, 220, 220), -1, cv2.LINE_AA)
 
-    # Highlight index fingertip based on current mode.
     tip_color = (0, 255, 0) if mode == "DRAW" else (0, 200, 255) if mode == "PAUSE" else (160, 160, 160)
     cv2.circle(frame, points[8], 9, tip_color, 2, cv2.LINE_AA)
     cv2.circle(frame, points[8], 4, tip_color, -1, cv2.LINE_AA)
@@ -194,7 +185,6 @@ def draw_hud(
     """Render status bar, controls, top-3 predictions, and 28x28 preview."""
     h, w = frame.shape[:2]
 
-    # Top bar background
     overlay = frame.copy()
     cv2.rectangle(overlay, (0, 0), (w, 44), (20, 20, 20), -1)
     cv2.addWeighted(overlay, 0.72, frame, 0.28, 0, frame)
@@ -217,7 +207,6 @@ def draw_hud(
             frame, status_msg, (14, h - 16), cv2.FONT_HERSHEY_SIMPLEX, 0.58, (255, 255, 255), 1, cv2.LINE_AA
         )
 
-    # Prediction card on the right side
     if predictions:
         card_w = 240
         card_x0 = w - card_w - 12
@@ -241,14 +230,12 @@ def draw_hud(
                 frame, text, (card_x0 + 12, row_y),
                 cv2.FONT_HERSHEY_SIMPLEX, 0.5, (240, 240, 240), 1, cv2.LINE_AA,
             )
-            # Confidence bar underneath each prediction label
             bar_y = row_y + 5
             cv2.rectangle(frame, (card_x0 + 12, bar_y), (card_x0 + 12 + bar_max_w, bar_y + 6), (60, 60, 60), -1)
             fill_w = int(bar_max_w * (pct / 100.0))
             bar_color = (80, 220, 120) if rank == 0 else (90, 170, 255)
             cv2.rectangle(frame, (card_x0 + 12, bar_y), (card_x0 + 12 + fill_w, bar_y + 6), bar_color, -1)
 
-        # Show what the CNN actually saw (upscaled 28x28 thumbnail)
         if preview_28 is not None:
             thumb_size = 76
             thumb = cv2.resize(preview_28, (thumb_size, thumb_size), interpolation=cv2.INTER_NEAREST)
@@ -275,7 +262,6 @@ def main() -> None:
     print(f"Loaded CNN on {device} with {len(classes)} classes:")
     print("  " + ", ".join(classes))
 
-    # Configure MediaPipe Tasks API HandLandmarker in VIDEO mode.
     base_options = mp_python.BaseOptions(model_asset_path=str(hand_model_path))
     options = vision.HandLandmarkerOptions(
         base_options=base_options,
@@ -310,14 +296,12 @@ def main() -> None:
                     print("Failed to read frame from webcam; exiting.")
                     break
 
-                # Mirror frame horizontally so left/right movement feels natural.
                 frame = cv2.flip(frame, 1)
                 h, w = frame.shape[:2]
 
                 if canvas is None or canvas.shape != (h, w):
                     canvas = np.zeros((h, w), dtype=np.uint8)
 
-                # Convert BGR (OpenCV) to SRGB (MediaPipe) and ensure monotonic timestamp.
                 rgb = cv2.cvtColor(frame, cv2.COLOR_BGR2RGB)
                 mp_image = mp.Image(image_format=mp.ImageFormat.SRGB, data=rgb)
                 timestamp_ms = int((time.monotonic() - start_time) * 1000)
@@ -337,7 +321,6 @@ def main() -> None:
                     raw_y = landmarks[8].y * h
 
                     if mode == "DRAW":
-                        # Exponential moving average smooths fingertip jitter.
                         if smooth_pt is None:
                             smooth_pt = (raw_x, raw_y)
                         else:
@@ -352,14 +335,12 @@ def main() -> None:
                             cv2.circle(canvas, curr_pt, DRAW_THICKNESS // 2, 255, -1, cv2.LINE_AA)
                         prev_draw_pt = curr_pt
                     else:
-                        # Pause or idle: lift the pen and reset smoothing for the next stroke.
                         smooth_pt = None
                         prev_draw_pt = None
                 else:
                     smooth_pt = None
                     prev_draw_pt = None
 
-                # Overlay the white canvas strokes in bright cyan on the webcam display.
                 stroke_mask = canvas > 0
                 frame[stroke_mask] = (255, 235, 80)
 
